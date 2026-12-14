@@ -1,19 +1,96 @@
-// Base URL: https://http-api-1.zavhorodnii.org
-// Docs:     https://http-api-1.zavhorodnii.org/doc
-const API_URL = 'https://http-api-1.zavhorodnii.org';
 const LIMIT = 3;
+const TOKEN_KEY = 'token';
 
 const productsListEl = document.getElementById('products');
 const [prevBtn, nextBtn] = document.querySelectorAll('#pagination button');
 
+const loginSectionEl = document.getElementById('login-section');
+const catalogSectionEl = document.getElementById('catalog-section');
+const userPanelEl = document.getElementById('user-panel');
+const userNameEl = document.getElementById('user-name');
+const logoutBtn = document.getElementById('logout-btn');
+
+const loginFormEl = document.getElementById('login-form');
+const loginInputEl = document.getElementById('login-input');
+const passwordInputEl = document.getElementById('password-input');
+const loginErrorEl = document.getElementById('login-error');
+
 let currentPage = 1;
 
-async function getProducts(pageNumber = 1, pageLimit = LIMIT){
-  const url = `${API_URL}/api/products?page=${pageNumber}&limit=${pageLimit}`;
-  const response = await fetch(url);
+function decodeJwtPayload(token) {
+  try {
+    const baseUrl = token.split('.')[1];
+    const base = baseUrl.replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(base));
+  } catch {
+    return null;
+  }
+}
 
-  if(!response.ok) {
-    throw new Error('Failed');
+function showLoginView() {
+  loginSectionEl.classList.remove('hidden');
+  catalogSectionEl.classList.add('hidden');
+  userPanelEl.classList.add('hidden');
+}
+
+function showCatalogView(username) {
+  loginSectionEl.classList.add('hidden');
+  catalogSectionEl.classList.remove('hidden');
+  userPanelEl.classList.remove('hidden');
+  userNameEl.innerText = username;
+}
+
+function logout() {
+  localStorage.removeItem(TOKEN_KEY);
+  currentPage = 1;
+  showLoginView();
+}
+
+async function onLoginSubmit(event) {
+  event.preventDefault();
+  loginErrorEl.classList.add('hidden');
+
+  const login = loginInputEl.value.trim();
+  const password = passwordInputEl.value;
+
+  const response = await fetch('/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ login, password }),
+  });
+
+  if (!response.ok) {
+    loginErrorEl.innerText = 'Invalid login or password';
+    loginErrorEl.classList.remove('hidden');
+    return;
+  }
+
+  const { token } = await response.json();
+  localStorage.setItem(TOKEN_KEY, token);
+  loginFormEl.reset();
+
+  const payload = decodeJwtPayload(token);
+  showCatalogView(payload?.login ?? login);
+  await loadProducts();
+}
+
+async function getProducts(pageNumber = 1, pageLimit = LIMIT) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const url = `/api/products?page=${pageNumber}&limit=${pageLimit}`;
+
+  const response = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (response.status === 401) {
+    logout();
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error('Failed to load products');
   }
 
   const { data, pagination } = await response.json();
@@ -162,37 +239,51 @@ async function onNextBtnClicked() {
     await loadProducts();
 }
 
-function init() {
-    prevBtn.addEventListener('click', onPrevBtnClicked);
-    nextBtn.addEventListener('click', onNextBtnClicked);
+async function loadProducts() {
+  const result = await getProducts(currentPage);
+  if (!result) {
+    return;
+  }
+
+  const { data: products, pagination } = result;
+  const fragment = new DocumentFragment();
+
+  for (const product of products) {
+    const productEl = createProductElement(product);
+    fragment.appendChild(productEl);
+  }
+
+  productsListEl.replaceChildren(fragment);
+
+  const statusEl = document.getElementById('status');
+  statusEl.innerText = `Showing ${products.length} of ${pagination.total} products`;
+
+  const pageInfoEl = document.querySelector('.page-info');
+  pageInfoEl.innerText = `${pagination.page} / ${Math.max(1, pagination.totalPages)}`;
+
+  prevBtn.disabled = !pagination.hasPrev;
+  nextBtn.disabled = !pagination.hasNext;
 }
 
-async function loadProducts() {
-    const { data: products, pagination } = await getProducts(currentPage);
-
-    const fragment = new DocumentFragment();
-
-    for (const product of products) {
-        const productEl = createProductElement(product);
-        fragment.appendChild(productEl);
-    }
-
-    productsListEl.replaceChildren(fragment);
-
-    const statusEl = document.getElementById('status');
-    statusEl.innerText = `Showing ${currentPage * 3} of ${pagination.total} products`;
-
-    const pageInfoEl = document.querySelector('.page-info');
-    pageInfoEl.innerText =  `${pagination.page} / ${Math.max(1, pagination.totalPages)}`;
-
-    prevBtn.disabled = !pagination.hasPrev;
-    nextBtn.disabled = !pagination.hasNext;
+function init() {
+  prevBtn.addEventListener('click', onPrevBtnClicked);
+  nextBtn.addEventListener('click', onNextBtnClicked);
+  loginFormEl.addEventListener('submit', onLoginSubmit);
+  logoutBtn.addEventListener('click', logout);
 }
 
 async function main() {
-    init();
+  init();
 
-    loadProducts();
+  const token = localStorage.getItem(TOKEN_KEY);
+  const payload = token ? decodeJwtPayload(token) : null;
+
+  if (payload?.login) {
+    showCatalogView(payload.login);
+    await loadProducts();
+  } else {
+    logout();
+  }
 }
 
 main();

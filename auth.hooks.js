@@ -1,4 +1,4 @@
-import {verifyToken} from '../jwt.js'
+import {verifyToken} from './jwt.js'
 
 export async function authHook(request, reply) {
     const authHeader = request.headers.authorization;

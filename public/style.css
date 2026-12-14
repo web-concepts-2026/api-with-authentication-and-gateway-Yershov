@@ -285,3 +285,60 @@ main { flex: 1; padding: 32px 20px 48px; }
   .price { align-items: flex-start; }
   .stock { margin: 0; }
 }
+
+.hidden { display: none !important; }
+
+.user-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.user-name {
+  font-size: 0.9rem;
+  color: #5eead4;
+  font-weight: 600;
+}
+.btn-logout {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #fff;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.btn-logout:hover { border-color: #fff; }
+
+.login-section {
+  max-width: 380px;
+  margin: 48px auto;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.login-form h1 { margin: 0 0 4px; font-size: 1.4rem; }
+.login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.login-form input {
+  padding: 10px 12px;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.login-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
