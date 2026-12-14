@@ -1,10 +1,10 @@
 import jwt from 'jsonwebtoken';
 
 export function signToken(payload, secret){
-    return jwt.sign(payload, secret, {noTimestamp: true});
+    return jwt.sign(payload, secret);
 }
 
-export function verifyToken(toren, secret, nowInSeconds){
+export function verifyToken(token, secret, nowInSeconds){
     if(typeof token != 'string' || !token){
         return null;
     }
