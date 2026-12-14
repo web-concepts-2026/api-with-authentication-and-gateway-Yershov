@@ -1,4 +1,4 @@
-import { authHook } from '../hooks/auth.hook.js';
+import { authHook } from '../auth.hooks.js';
 
 export async function apiRoute(fastify) {
   fastify.addHook('onRequest', authHook);
