@@ -1,25 +1,12 @@
 import 'dotenv/config';
-import Fastify from 'fastify';
-import fastifyStatic from '@fastify/static';
-import path from 'node:path';
-import { authRoute } from './routes/auth.route.js';
-import { apiRoute } from './routes/api.route.js';
+import { buildApp } from './app.js';
 
-const fastify = Fastify({
-    logger: true
-});
+const fastify = buildApp();
 
-fastify.register(fastifyStatic, {
-    root: path.join(import.meta.dirname, 'public'),
-});
-
-fastify.register(authRoute);
-
-fastify.register(apiRoute, { prefix: '/api' });
-
-fastify.listen({ port: process.env.PORT }, function (err, address) {
-    if (err) {
-        fastify.log.error(err)
-        process.exit(1)
-    }
+fastify.listen({ port: Number(process.env.PORT) || 3000 }, (err) => {
+  if (err) {
+    console.error(err);
+    process.exit(1);
+  }
+  console.log(`Server listening on http://localhost:${Number(process.env.PORT) || 3000}`);
 });
